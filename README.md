@@ -37,7 +37,7 @@ The workflow covers data preprocessing, feature engineering, model training, hyp
 
 **Dataset**
 
-Source: Kaggle Competition - Exploring Mental Health Data (link: https://www.kaggle.com/competitions/playground-series-s4e11)
+Source: [Kaggle competition - Exploring Mental Health Data](https://www.kaggle.com/competitions/playground-series-s4e11)
 
 **Features**
 - Name (`name`) : Identifier for participants (anonymized)
@@ -114,17 +114,70 @@ ai-data-science-bootcamp-mental-health/
 
 ## Installation
 
-**Clone the repository:** 
+Python 3.10 or later and `pip` are required.
+
+**Clone the repository:**
 
 ```bash
 git clone https://github.com/APozorska/ai-data-science-bootcamp-mental-health.git
 cd ai-data-science-bootcamp-mental-health
 ```
+
+**Create and activate a virtual environment:**
+
+```bash
+python -m venv .venv
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+**Install the pipeline dependencies:**
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+To run the notebooks, install their additional dependencies:
+
+```bash
+python -m pip install -r requirements-notebooks.txt
+```
+
+By default, the scripts load [`config/config.yaml`](config/config.yaml), so you can run them without creating a `.env` file.
+
+To use a different configuration file:
+
+1. Copy [`.env.example`](.env.example) to a new file named `.env` in the repository root.
+   On Windows PowerShell, run:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   On macOS/Linux, run:
+   ```bash
+   cp .env.example .env
+   ```
+2. Open `.env` and set `CFG_PATH` to the path of your config file, relative to the repository root. For example:
+   ```dotenv
+   CFG_PATH=config/experiments.yaml
+   ```
+3. Run the scripts from the repository root. They will load the config file specified by `CFG_PATH`.
+
 ---
 
 ## Configuration
 
-All pipeline parameters are managed via `config.yaml`. This includes:
+All pipeline parameters are managed via [`config/config.yaml`](config/config.yaml). This includes:
 - Data paths and columns
 - Feature engineering and selection settings
 - Model hyperparameters and search grids
@@ -147,10 +200,10 @@ models:
 
 
 > **Note:**  
-> The location of your config.yaml file is set using the `CFG_PATH` environment variable, which is loaded from a .env file in the project root.  
+> The default config path is `config/config.yaml`. Set `CFG_PATH` in the project-root `.env` file to use a different config file.
 >
-> If you want to run a new experiment or modify the pipeline settings, you **must update the `config.yaml` file** accordingly.  
-> Adjust data paths, feature engineering options, model parameters, or any other relevant settings in `config.yaml` before running the scripts.  
+> If you want to run a new experiment or modify the pipeline settings, you **must update `config/config.yaml`** accordingly.
+> Adjust data paths, feature engineering options, model parameters, or any other relevant settings in `config/config.yaml` before running the scripts.
 
 ---
 
@@ -226,7 +279,7 @@ For questions or collaboration, contact:
 
 **Aleksandra Pozorska**  
 
-- [Email](a.pozorska9@gmail.com)  
+- [Email](mailto:a.pozorska9@gmail.com)
 - [LinkedIn profile](https://www.linkedin.com/in/aleksandra-pozorska/)  
 - [Kaggle profile](https://www.kaggle.com/aleksandrapozorska)
 - [SPOJ profile](https://pl.spoj.com/users/a_pozorska94/)
