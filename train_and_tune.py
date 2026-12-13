@@ -125,7 +125,8 @@ def main():
     conditional_flagger_preprocessor = get_conditional_flagger(flagging_map)
     custom_preprocessor = get_custom_preprocessor()
     standard_preprocessor = get_standard_preprocessor(num_standard_features, num_custom_features,
-                                                      cat_multiclass_features, cat_highcard_features, cat_binary_features)
+                                                      cat_multiclass_features, cat_highcard_features, cat_binary_features,
+                                                      random_state=config["data_split"]["random_state"])
     feature_selector = "feature_selector", "passthrough"
     logger.info(f"Preprocessing and feature selection steps loaded.")
 
