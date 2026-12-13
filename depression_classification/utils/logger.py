@@ -9,9 +9,13 @@ def get_logger(
     if logger_format is None:
         logger_format = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 
-    logging.basicConfig(
-        level=log_level,
-        format=logger_format,
-    )
+    root_logger = logging.getLogger()
+    if not root_logger.handlers:
+        logging.basicConfig(
+            level=logging.DEBUG,
+            format=logger_format,
+        )
+
     logger = logging.getLogger(logger_name)
+    logger.setLevel(log_level.upper())
     return logger
