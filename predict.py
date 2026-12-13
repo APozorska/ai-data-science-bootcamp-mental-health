@@ -28,7 +28,8 @@ def main():
 
     # Load data
     logger.info("=== LOAD EXTERNAL DATA FROM CONFIGURATION ===")
-    columns = config["data"]["columns"][:-1]
+    target_col = config["data"]["target_col"]
+    columns = [column for column in config["data"]["columns"] if column != target_col]
     external_data_path = config["data"]["external_data_path"]
     try:
         df_external = load_csv(external_data_path, columns)
@@ -60,7 +61,7 @@ def main():
     try:
         probs = final_model.predict_proba(df_external)[:, 1]
         predictions = (probs >= best_threshold).astype(int)
-        output = pd.DataFrame({'id': ids, 'Depression': predictions})
+        output = pd.DataFrame({'id': ids, target_col: predictions})
         logger.info(f"Predictions completed.")
         logger.debug(f"Few first predictions: \n{output.head(3).to_string()}")
     except Exception as e:

@@ -74,12 +74,12 @@ def main():
     target_col = get_target_col(config)
     logger.info(f"Target loaded: {target_col}")
 
-    # DATA CHECKS: Checking duplicates and remove unnecessary columns
-    logger.info("=== DATA CHECKS: CHECK FOR DUPLICATES ===")
-    df = handle_duplicates(df, logger)
-
     logger.info("=== DATA CHECKS: REMOVE UNNECESSARY COLUMNS ===")
     df = remove_unnecessary_columns(df, logger, ["name", "id"])
+
+    # Check duplicate records without participant identifiers.
+    logger.info("=== DATA CHECKS: CHECK FOR DUPLICATES ===")
+    df = handle_duplicates(df, logger)
 
     # Split to X, y
     logger.info("=== SPLITTING THE DATA ===")
@@ -94,7 +94,7 @@ def main():
                                                                   random_state=config["data_split"]["random_state"],
                                                                   stratify=y)
     X_train, X_val, y_train, y_val = train_test_split(X_full_train, y_full_train,
-                                                      test_size=config["data_split"]["test_size"],
+                                                      test_size=config["data_split"]["val_size"],
                                                       random_state=config["data_split"]["random_state"],
                                                       stratify=y_full_train)
     logger.info(f"Data splitted to X_train, y_train, X_val, y_val, X_test, y_test correctly.\n"
