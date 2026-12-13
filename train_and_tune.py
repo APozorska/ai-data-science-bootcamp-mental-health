@@ -176,7 +176,6 @@ def main():
             logger.info(
                 f"GridSearchCV for {model_name} completed in {time.time() - start:.2f} seconds.\n"
                 f"Best model includes feature selection: {isinstance(best_estimator.named_steps['feature_selector'], SelectFromModel)}\n"
-                f"Best model includes feature selection: {isinstance(best_estimator.named_steps['feature_selector'], SelectFromModel)}\n"
                 f"Best params: {best_params}\n"
                 f"Best score: {best_score}")
 
