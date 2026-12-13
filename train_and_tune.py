@@ -1,12 +1,11 @@
 import joblib
 import pandas as pd
-import numpy as np
 import time
 import json
 
 from sklearn.feature_selection import SelectFromModel
 from sklearn.model_selection import train_test_split, GridSearchCV, StratifiedKFold
-from sklearn.metrics import classification_report, roc_curve
+from sklearn.metrics import classification_report
 from sklearn.base import clone
 
 from depression_classification.data.loader import load_csv
@@ -22,7 +21,7 @@ from depression_classification.preprocessing.preprocessor_standard import get_st
 from depression_classification.pipeline.pipeline import get_pipeline
 from depression_classification.models.models import get_model
 from depression_classification.models.param_grid import build_param_grid
-from depression_classification.models.evaluation import evaluate_model
+from depression_classification.models.evaluation import evaluate_model, find_best_threshold
 
 logger = get_logger("TRAIN AND TUNE", log_level="DEBUG")
 
@@ -205,10 +204,8 @@ def main():
             logger.info(f"ROC-AUC score: {metrics_default['roc_auc']:.4f}")
         logger.info(f"Confusion matrix: {metrics_default['confusion_matrix']}")
 
-        # Threshold tuning (e.g., maximize recall or F1)
-        fpr, tpr, thresholds = roc_curve(y_val, y_val_proba)
-        best_idx = np.argmax(tpr - fpr)
-        best_threshold = thresholds[best_idx]
+        # Tune the threshold using the same metric as model selection.
+        best_threshold = find_best_threshold(y_val, y_val_proba, primary_scoring)
         # Predict with tuned threshold
         y_val_pred_tuned = (y_val_proba >= best_threshold).astype(int)
         tuned_report = classification_report(y_val, y_val_pred_tuned)
@@ -264,7 +261,7 @@ def main():
 
     # Select best model
     logger.info("=== FINAL MODEL SELECTION ===")
-    final_selection_metric = "val_f1_weighted_tuned"
+    final_selection_metric = f"val_{primary_scoring}_tuned"
     best_model_name = models_selection_df[final_selection_metric].idxmax()
     best_row = models_selection_df.loc[best_model_name]
     logger.info(f"Selected best model: {best_model_name}\n Summary: \n{best_row}")
@@ -287,8 +284,8 @@ def main():
     final_metadata = {
         "model_name": best_model_name,
         "model_path": final_model_path,
-        "score": best_row["best_score"],
-        "selection_metric": primary_scoring,
+        "score": best_row[final_selection_metric],
+        "selection_metric": final_selection_metric,
         "params": final_params_serializable,
         "best_threshold": best_row["best_threshold"]
     }

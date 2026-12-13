@@ -54,7 +54,7 @@ def main():
     with open(metadata_path, "r") as f:
         metadata = json.load(f)
     model_path = metadata["model_path"]
-    best_threshold = metadata["best_threshold"]
+    best_threshold = metadata.get("best_threshold")
 
     final_model = joblib.load(model_path)
     logger.info("Best model loaded.")
@@ -62,6 +62,7 @@ def main():
     # FINAL evaluation on test set
     logger.info("=== EVALUATE PREDICTIONS ===")
     y_pred = final_model.predict(X_test)
+    y_proba = None
     if hasattr(final_model, "predict_proba"):
         y_proba = final_model.predict_proba(X_test)[:, 1]
         y_pred_threshold = (y_proba >= best_threshold).astype(int)
@@ -71,14 +72,16 @@ def main():
     report_default = classification_report(y_test, y_pred)
     logger.debug(f"Classification report with default threshold:\n{report_default}")
 
-    report_tuned = classification_report(y_test, y_pred_threshold)
-    logger.debug(f"Classification report with tuned threshold (={best_threshold}):\n{report_tuned}")
-
     metrics_default = evaluate_model(y_test, y_pred, y_proba)
-    metrics_tuned = evaluate_model(y_test, y_pred_threshold, y_proba)
-
-    logger.info(f"Default threshold metrics (0.5): {metrics_default}\n"
-                f"Tuned threshold metrics ({best_threshold:.3f}): {metrics_tuned}")
+    metrics_tuned = None
+    if y_pred_threshold is not None:
+        report_tuned = classification_report(y_test, y_pred_threshold)
+        logger.debug(f"Classification report with tuned threshold (={best_threshold}):\n{report_tuned}")
+        metrics_tuned = evaluate_model(y_test, y_pred_threshold, y_proba)
+        logger.info(f"Tuned threshold metrics ({best_threshold:.3f}): {metrics_tuned}")
+    else:
+        logger.info("Model does not support predict_proba; skipping probability and tuned-threshold metrics.")
+    logger.info(f"Default threshold metrics (0.5): {metrics_default}")
 
     # Save metrics
     final_metadata = {
