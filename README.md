@@ -161,6 +161,8 @@ python -m pip install -r requirements-test.txt
 python -m pytest
 ```
 
+GitHub Actions also runs the test suite on pushes and pull requests.
+
 By default, the scripts load [`config/config.yaml`](config/config.yaml), so you can run them without creating a `.env` file.
 
 To use a different configuration file:
