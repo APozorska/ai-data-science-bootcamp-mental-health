@@ -78,10 +78,22 @@ def test_feature_combiner(strategy, expected):
 
 def test_uniform_binner_preserves_missing_values():
     transformer = UniformBinner("value", n_bins=2)
-    result = transformer.fit_transform(pd.DataFrame({"value": [0.0, 10.0, None]}))
+    data = pd.DataFrame({"value": [0.0, 10.0, None]}, index=[4, 4, 7])
+    result = transformer.fit_transform(data)
 
     assert result["value"].iloc[:2].tolist() == ["bin_0", "bin_1"]
     assert pd.isna(result["value"].iloc[2])
+    assert data["value"].iloc[:2].tolist() == [0.0, 10.0]
+
+
+def test_uniform_binner_custom_labels():
+    transformer = UniformBinner("value", n_bins=2, labels={0: "low", 1: "high"})
+    transformer.fit(pd.DataFrame({"value": [0.0, 10.0]}))
+
+    result = transformer.transform(pd.DataFrame({"value": [10.0, None, 0.0]}))
+
+    assert result["value"].iloc[[0, 2]].tolist() == ["high", "low"]
+    assert pd.isna(result["value"].iloc[1])
 
 
 def test_binary_encoder_handles_unseen_category():

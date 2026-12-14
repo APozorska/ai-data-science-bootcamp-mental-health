@@ -22,6 +22,7 @@ class UniformBinner(BaseEstimator, TransformerMixin):
         X = X.copy()
         mask_valid = X[self.col].notna()
         if mask_valid.any():
-            X.loc[mask_valid, self.col] = (self.est.transform(X.loc[mask_valid, [self.col]]).astype(int).flatten())
-            X.loc[mask_valid, self.col] = X.loc[mask_valid, self.col].map(self.labels)
+            bins = self.est.transform(X.loc[mask_valid, [self.col]]).astype(int).flatten()
+            X[self.col] = X[self.col].astype(object)
+            X.loc[mask_valid, self.col] = pd.Series(bins).map(self.labels).to_numpy()
         return X
