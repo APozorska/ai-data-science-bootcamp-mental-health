@@ -154,6 +154,13 @@ To run the notebooks, install their additional dependencies:
 python -m pip install -r requirements-notebooks.txt
 ```
 
+To run the test suite, install the test dependencies and run pytest:
+
+```bash
+python -m pip install -r requirements-test.txt
+python -m pytest
+```
+
 By default, the scripts load [`config/config.yaml`](config/config.yaml), so you can run them without creating a `.env` file.
 
 To use a different configuration file:
