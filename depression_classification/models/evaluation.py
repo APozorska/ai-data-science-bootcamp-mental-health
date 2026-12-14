@@ -15,6 +15,7 @@ from sklearn.metrics import (
 class _ThresholdClassifier(ClassifierMixin, BaseEstimator):
     def __init__(self, threshold: float):
         self.threshold = threshold
+        self.classes_ = np.array([0, 1])
 
     def predict(self, X):
         return (np.asarray(X).reshape(-1) >= self.threshold).astype(int)
