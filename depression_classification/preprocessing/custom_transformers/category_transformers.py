@@ -2,6 +2,10 @@ import pandas as pd
 
 from sklearn.base import BaseEstimator, TransformerMixin
 
+from depression_classification.preprocessing.custom_transformers.feature_names import (
+    get_feature_names_out,
+)
+
 
 class FeatureCategoryMapper(BaseEstimator, TransformerMixin):
     def __init__(self, mappings: dict, other_value: str = "other", clean_func=None):
@@ -15,9 +19,13 @@ class FeatureCategoryMapper(BaseEstimator, TransformerMixin):
         self.mappings = mappings
         self.other_value = other_value
         self.clean_func = clean_func
-        self.value_to_main_ = {}
 
     def fit(self, X: pd.DataFrame, y=None):
+        missing_columns = set(self.mappings) - set(X.columns)
+        if missing_columns:
+            raise ValueError(f"Missing mapped columns: {missing_columns}")
+
+        self.feature_names_in_ = X.columns.to_numpy(dtype=object)
         self.value_to_main_ = {}
         for col, mapping in self.mappings.items():
             value_to_main_col = {}
@@ -27,6 +35,9 @@ class FeatureCategoryMapper(BaseEstimator, TransformerMixin):
                     value_to_main_col[key] = main_cat
             self.value_to_main_[col] = value_to_main_col
         return self
+
+    def get_feature_names_out(self, input_features=None):
+        return get_feature_names_out(self, input_features)
 
     def transform(self, X: pd.DataFrame):
         X = X.copy()
@@ -39,9 +50,6 @@ class FeatureCategoryMapper(BaseEstimator, TransformerMixin):
 
             X[col] = X[col].apply(map_func)
         return X
-
-    def set_output(self, transform="pandas"):
-        return self
 
 
 class RareCategoryCombiner(BaseEstimator, TransformerMixin):
@@ -56,13 +64,21 @@ class RareCategoryCombiner(BaseEstimator, TransformerMixin):
         self.columns = columns
         self.min_count = min_count
         self.other_label = other_label
-        self.rare_cats_ = {}
 
     def fit(self, X: pd.DataFrame, y=None):
+        missing_columns = set(self.columns) - set(X.columns)
+        if missing_columns:
+            raise ValueError(f"Missing categorical columns: {missing_columns}")
+
+        self.feature_names_in_ = X.columns.to_numpy(dtype=object)
+        self.rare_cats_ = {}
         for col in self.columns:
             counts = X[col].value_counts(dropna=True)
             self.rare_cats_[col] = counts[counts < self.min_count].index.tolist()
         return self
+
+    def get_feature_names_out(self, input_features=None):
+        return get_feature_names_out(self, input_features)
 
     def transform(self, X: pd.DataFrame):
         X = X.copy()
@@ -70,6 +86,3 @@ class RareCategoryCombiner(BaseEstimator, TransformerMixin):
             mask = X[col].isin(self.rare_cats_[col])
             X.loc[mask, col] = self.other_label
         return X
-
-    def set_output(self, transform="pandas"):
-        return self

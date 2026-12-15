@@ -27,10 +27,6 @@ def get_cat_binary_pipe():
     ])
 
 
-def get_cat_custom_pipe():
-    return Pipeline([("encoder", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),])
-
-
 def get_cat_preprocessor(cat_multiclass_features, cat_highcard_features, cat_binary_features,
                          random_state: int = 42):
     return ColumnTransformer([

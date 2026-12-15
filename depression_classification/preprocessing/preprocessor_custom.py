@@ -6,7 +6,13 @@ from depression_classification.preprocessing.custom_transformers.category_transf
     RareCategoryCombiner
 )
 from depression_classification.preprocessing.custom_transformers.numerical_combination import FeatureCombiner
-from depression_classification.preprocessing.custom_transformers.constants import mappings, clean_category
+from depression_classification.preprocessing.custom_transformers.constants import (
+    NOT_APPLICABLE_VALUE,
+    STUDENT,
+    WORKING_PROFESSIONAL,
+    clean_category,
+    mappings,
+)
 
 
 def get_custom_cat_pipe():
@@ -14,8 +20,8 @@ def get_custom_cat_pipe():
         ('cat_imputer_students', RelationalImputer(
             cols_to_impute=['profession'],
             condition_col='occupation_status',
-            condition_value='Student',
-            fill_value='Student'
+            condition_value=STUDENT,
+            fill_value=STUDENT
         )),
         ('cat_rare_combiner', RareCategoryCombiner(
             columns=['profession', 'city'],
@@ -35,27 +41,27 @@ def get_custom_num_pipe():
         ('num_imputer_students_const', RelationalImputer(
             cols_to_impute=['work_pressure', 'job_satisfaction'],
             condition_col='occupation_status',
-            condition_value='Student',
+            condition_value=STUDENT,
             strategy='constant',
-            fill_value=-1,
+            fill_value=NOT_APPLICABLE_VALUE,
         )),
         ('num_imputer_workers_const', RelationalImputer(
             cols_to_impute=['academic_pressure', 'study_satisfaction', 'cgpa'],
             condition_col='occupation_status',
-            condition_value='Working Professional',
+            condition_value=WORKING_PROFESSIONAL,
             strategy='constant',
-            fill_value=-1,
+            fill_value=NOT_APPLICABLE_VALUE,
         )),
         ('num_imputer_students_median', RelationalImputer(
             cols_to_impute=['academic_pressure', 'study_satisfaction', 'cgpa'],
             condition_col='occupation_status',
-            condition_value='Student',
+            condition_value=STUDENT,
             strategy='median'
         )),
         ('num_imputer_workers_median', RelationalImputer(
             cols_to_impute=['work_pressure', 'job_satisfaction'],
             condition_col='occupation_status',
-            condition_value='Working Professional',
+            condition_value=WORKING_PROFESSIONAL,
             strategy='median'
         )),
     ])
