@@ -97,17 +97,18 @@ ai-data-science-bootcamp-mental-health/
 ├── depression_classification/
 │   ├── data/                       # Data loading utilities
 │   ├── models/                     # Model definitions, evaluation, and parameter grids
-│   ├── pipeline/                   # Pipeline assembly
+│   ├── pipeline/                   # Pipeline builder
 │   ├── preprocessing/              # Custom transformers and preprocessing scripts
 │   │   └── custom_transformers/    # Custom feature engineering components
 │   ├── utils/                      # Config, logging, and helper functions
+│   └── workflows/                  # Training, evaluation, prediction, and orchestration
 ├── models/                         # Saved models and metadata
 ├── notebooks/                      # Notebook
 ├── results/                        # Evaluation metrics and predictions
-├── main.py                         # Run the full pipeline (train, evaluate, predict)
-├── train_and_tune.py               # Train models and tune hyperparameters
-├── evaluate.py                     # Evaluate the best model on the test set
-├── predict.py                      # Predict on external data
+├── main.py                         # Entry point for the full pipeline
+├── train_and_tune.py               # Entry point for training and tuning
+├── evaluate.py                     # Entry point for test-set evaluation
+├── predict.py                      # Entry point for external-data prediction
 └── README.md
 ```
 ---

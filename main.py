@@ -1,14 +1,5 @@
-import train_and_tune
-import evaluate
-import predict
+from depression_classification.workflows.orchestrator import main
 
 
-def main():
-
-    train_and_tune.main()
-    evaluate.main()
-    predict.main()
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
