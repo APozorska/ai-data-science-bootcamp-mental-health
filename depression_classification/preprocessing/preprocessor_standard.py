@@ -5,9 +5,9 @@ from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 
 
-def get_cat_multiclass_pipe():
+def get_cat_multiclass_pipe(other_category_label: str):
     return Pipeline([
-        ("imputer", SimpleImputer(strategy="constant", fill_value="other")),
+        ("imputer", SimpleImputer(strategy="constant", fill_value=other_category_label)),
         ("encoder", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
 
     ])
@@ -28,9 +28,9 @@ def get_cat_binary_pipe():
 
 
 def get_cat_preprocessor(cat_multiclass_features, cat_highcard_features, cat_binary_features,
-                         random_state: int = 42):
+                         random_state: int = 42, other_category_label: str = "other"):
     return ColumnTransformer([
-        ("cat_multiclass", get_cat_multiclass_pipe(), cat_multiclass_features),
+        ("cat_multiclass", get_cat_multiclass_pipe(other_category_label), cat_multiclass_features),
         ("cat_highcard", get_cat_highcard_pipe(random_state), cat_highcard_features),
         ("cat_binary", get_cat_binary_pipe(), cat_binary_features),
     ])
@@ -58,12 +58,13 @@ def get_num_preprocessor(num_standard_features, num_custom_features):
 
 def get_standard_preprocessor(num_standard_features, num_custom_features,
                               cat_multiclass_features, cat_highcard_features, cat_binary_features,
-                              random_state: int = 42):
+                              random_state: int = 42, other_category_label: str = "other"):
     transformer = ColumnTransformer([
         ("numerical", get_num_preprocessor(num_standard_features,num_custom_features),
          num_standard_features+num_custom_features),
         ("categorical", get_cat_preprocessor(
-            cat_multiclass_features, cat_highcard_features, cat_binary_features, random_state
+            cat_multiclass_features, cat_highcard_features, cat_binary_features,
+            random_state, other_category_label,
         ),
          cat_binary_features+cat_multiclass_features+cat_highcard_features),
     ], remainder='passthrough')

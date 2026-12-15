@@ -28,9 +28,9 @@ def main():
 
     # Load data
     logger.info("=== LOAD EXTERNAL DATA FROM CONFIGURATION ===")
-    target_col = config["data"]["target_col"]
-    columns = [column for column in config["data"]["columns"] if column != target_col]
-    external_data_path = config["data"]["external_data_path"]
+    target_col = config.data.target_col
+    columns = [column for column in config.data.columns if column != target_col]
+    external_data_path = config.data.external_data_path
     try:
         df_external = load_csv(external_data_path, columns)
         logger.info(f"Data loaded:{df_external.shape}")
@@ -48,7 +48,7 @@ def main():
 
     # Load best model
     logger.info("=== LOAD BEST MODEL ===")
-    metadata_path = config["outputs"]["final_metadata_output_path"]
+    metadata_path = config.outputs.final_metadata_output_path
     with open(metadata_path, "r") as f:
         metadata = json.load(f)
     model_path = metadata["model_path"]
@@ -69,7 +69,7 @@ def main():
         raise
 
     logger.info("=== SAVE PREDICTIONS ===")
-    output_path = config["outputs"]["predictions_output_path"]
+    output_path = config.outputs.predictions_output_path
     try:
         output.to_csv(output_path, index=False)
         logger.info(f"Predictions saved to {output_path}")

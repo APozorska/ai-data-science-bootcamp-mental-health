@@ -1,10 +1,6 @@
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 
-from depression_classification.preprocessing.custom_transformers.constants import (
-    STUDENT,
-    WORKING_PROFESSIONAL,
-)
 from depression_classification.preprocessing.custom_transformers.feature_names import (
     get_feature_names_out,
 )
@@ -15,6 +11,14 @@ class InconsistencyFlagger(BaseEstimator, TransformerMixin):
     Adds an 'inconsistency_flag' column to the DataFrame, marking rows with logical inconsistencies
     based on pressure, satisfaction, and occupation/profession fields.
     """
+    def __init__(
+        self,
+        student_label: str,
+        working_professional_label: str,
+    ):
+        self.student_label = student_label
+        self.working_professional_label = working_professional_label
+
     def fit(self, X: pd.DataFrame, y=None):
         required_columns = {
             "work_pressure", "academic_pressure", "study_satisfaction",
@@ -35,8 +39,8 @@ class InconsistencyFlagger(BaseEstimator, TransformerMixin):
             ((X['work_pressure'] > 0) & (X['academic_pressure'] > 0)).astype(int) +
             ((X['study_satisfaction'] > 0) & (X['job_satisfaction'] > 0)).astype(int) +
             (
-                ((X['occupation_status'] == WORKING_PROFESSIONAL) & (X['profession'] == STUDENT)) |
-                ((X['occupation_status'] == STUDENT) & (X['profession'] != STUDENT) & (X['profession'].notna()))
+                ((X['occupation_status'] == self.working_professional_label) & (X['profession'] == self.student_label)) |
+                ((X['occupation_status'] == self.student_label) & (X['profession'] != self.student_label) & (X['profession'].notna()))
             ).astype(int)
         )
         return X

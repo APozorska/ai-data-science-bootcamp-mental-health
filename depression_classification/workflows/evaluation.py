@@ -3,7 +3,7 @@ import joblib
 
 from sklearn.metrics import classification_report
 
-from depression_classification.utils.config import load_config, get_target_col
+from depression_classification.utils.config import load_config
 from depression_classification.utils.logger import get_logger
 from depression_classification.data.loader import load_csv
 from depression_classification.models.evaluation import evaluate_model
@@ -28,11 +28,11 @@ def main():
         raise
 
     logger.info("=== LOAD TARGET FROM CONFIGURATION ===")
-    target_col = get_target_col(config)
+    target_col = config.data.target_col
     logger.info(f"Target loaded: {target_col}")
 
     logger.info("=== LOAD TEST DATA | DATA SPLITTED WHILE TRAINING ===")
-    data_path = config["data"]["data_splitted_test_path"]
+    data_path = config.data.data_splitted_test_path
     try:
         test_data = load_csv(data_path)
         logger.info(f"Data loaded:{test_data.shape}")
@@ -50,7 +50,7 @@ def main():
 
     # Load best model
     logger.info("=== LOAD BEST MODEL ===")
-    metadata_path = config["outputs"]["final_metadata_output_path"]
+    metadata_path = config.outputs.final_metadata_output_path
     with open(metadata_path, "r") as f:
         metadata = json.load(f)
     model_path = metadata["model_path"]
@@ -93,7 +93,7 @@ def main():
         "metrics_tuned": metrics_tuned,
         "model_path": metadata["model_path"]
     }
-    final_evaluation_output_path = config["outputs"]["final_evaluation_output_path"]
+    final_evaluation_output_path = config.outputs.final_evaluation_output_path
     with open(final_evaluation_output_path, "w") as f:
         json.dump(final_metadata, f, indent=4)
     logger.info(f"Metrics saved to: {final_evaluation_output_path}")

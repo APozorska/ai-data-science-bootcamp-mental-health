@@ -59,8 +59,7 @@ def smoke_config(tmp_path, sample_dataset):
     model = config["models"]["logistic_regression"]
     model["params"].update({"max_iter": 200})
     model["params_grid"] = {"model__C": [1]}
-    model["model_output_path"] = str(tmp_path / "model.pkl")
-    model["metadata_output_path"] = str(tmp_path / "model_metadata.json")
+    config["models"]["output_dir"] = str(tmp_path)
     config["feature_selection"]["estimator_params"]["n_estimators"] = 5
     config["outputs"] = {
         "models_selection_output_path": str(tmp_path / "selection.csv"),
