@@ -30,6 +30,43 @@ def test_category_mapper_unknown_and_missing():
     assert data["degree"].iloc[0] == "BSC"
 
 
+def test_transformers_report_feature_names():
+    data = pd.DataFrame({
+        "occupation_status": ["Student"],
+        "profession": ["Student"],
+        "work_pressure": [None],
+        "academic_pressure": [3.0],
+        "study_satisfaction": [2.0],
+        "job_satisfaction": [None],
+    })
+    flagger = ConditionalFlagger({
+        "work_pressure": {"not_applicable": {"occupation_status": "Student"}}
+    }).fit(data)
+    mapper = FeatureCategoryMapper({
+        "profession": {"student": ["Student"]}
+    }).fit(data)
+    rare_combiner = RareCategoryCombiner(["occupation_status"]).fit(data)
+    imputer = RelationalImputer(
+        ["work_pressure"], "occupation_status", "Student", fill_value=-1
+    ).fit(data)
+    inconsistency_flagger = InconsistencyFlagger().fit(data)
+    combiner = FeatureCombiner(
+        "work_pressure", "academic_pressure", new_col_name="combined"
+    ).fit(data)
+
+    assert mapper.get_feature_names_out().tolist() == data.columns.tolist()
+    assert rare_combiner.get_feature_names_out().tolist() == data.columns.tolist()
+    assert imputer.get_feature_names_out().tolist() == data.columns.tolist()
+    assert flagger.get_feature_names_out().tolist() == [
+        "occupation_status", "profession", "work_pressure", "academic_pressure",
+        "study_satisfaction", "job_satisfaction", "work_pressure_not_applicable",
+    ]
+    assert inconsistency_flagger.get_feature_names_out().tolist() == [
+        *data.columns, "inconsistency_flag"
+    ]
+    assert combiner.get_feature_names_out().tolist()[-1] == "combined"
+
+
 def test_rare_categories_use_training_data():
     transformer = RareCategoryCombiner(["city"], min_count=2)
     transformer.fit(pd.DataFrame({"city": ["A", "A", "B"]}))
@@ -47,6 +84,13 @@ def test_relational_imputer_conditional_median():
 
     assert result["value"].iloc[0] == 3.0
     assert pd.isna(result["value"].iloc[1])
+
+
+def test_relational_imputer_validates_strategy_during_fit():
+    transformer = RelationalImputer(["value"], "group", "A", strategy="unknown")
+
+    with pytest.raises(ValueError, match="Unknown strategy"):
+        transformer.fit(pd.DataFrame({"group": ["A"], "value": [1]}))
 
 
 def test_missing_and_inconsistency_flags():

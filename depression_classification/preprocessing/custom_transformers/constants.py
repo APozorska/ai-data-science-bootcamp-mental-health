@@ -1,6 +1,11 @@
 import pandas as pd
 
 
+STUDENT = "Student"
+WORKING_PROFESSIONAL = "Working Professional"
+NOT_APPLICABLE_VALUE = -1
+
+
 # Cleaning strings
 def clean_category(value):
     if pd.isna(value):

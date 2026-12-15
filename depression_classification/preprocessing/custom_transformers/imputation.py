@@ -2,6 +2,10 @@ import pandas as pd
 from typing import Any
 from sklearn.base import BaseEstimator, TransformerMixin
 
+from depression_classification.preprocessing.custom_transformers.feature_names import (
+    get_feature_names_out,
+)
+
 
 class RelationalImputer(BaseEstimator, TransformerMixin):
     """
@@ -28,20 +32,22 @@ class RelationalImputer(BaseEstimator, TransformerMixin):
         self.condition_value = condition_value
         self.strategy = strategy
         self.fill_value = fill_value
-        self.medians_ = {}
-        self.modes_ = {}
-        if strategy not in ['constant', 'median', 'most_frequent']:
-            raise ValueError("Unknown strategy. Choose: 'constant', 'median' or 'most_frequent'")
-        if strategy == 'constant' and fill_value is None:
-            raise ValueError("fill_value must be set for 'constant' strategy.")
 
     def fit(self, X: pd.DataFrame, y=None) -> "RelationalImputer":
         """Learn imputation values from data where condition is met."""
+        if self.strategy not in ['constant', 'median', 'most_frequent']:
+            raise ValueError("Unknown strategy. Choose: 'constant', 'median' or 'most_frequent'")
+        if self.strategy == 'constant' and self.fill_value is None:
+            raise ValueError("fill_value must be set for 'constant' strategy.")
+
         required_cols = set(self.cols_to_impute) | {self.condition_col}
         missing_cols = required_cols - set(X.columns)
         if missing_cols:
             raise ValueError(f"Missing required columns: {missing_cols}")
 
+        self.feature_names_in_ = X.columns.to_numpy(dtype=object)
+        self.medians_ = {}
+        self.modes_ = {}
         mask = X[self.condition_col] == self.condition_value
         if self.strategy == 'median':
             for col in self.cols_to_impute:
@@ -51,6 +57,9 @@ class RelationalImputer(BaseEstimator, TransformerMixin):
                 mode_series = X.loc[mask, col].mode(dropna=True)
                 self.modes_[col] = mode_series.iloc[0] if not mode_series.empty else self.fill_value
         return self
+
+    def get_feature_names_out(self, input_features=None):
+        return get_feature_names_out(self, input_features)
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
         """Impute missing values where condition is met."""
@@ -64,6 +73,3 @@ class RelationalImputer(BaseEstimator, TransformerMixin):
             elif self.strategy == 'most_frequent':
                 X.loc[mask, col] = self.modes_[col]
         return X
-
-    def set_output(self, transform="pandas"):
-        return self
