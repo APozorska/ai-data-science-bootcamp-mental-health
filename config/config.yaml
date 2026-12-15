@@ -67,18 +67,16 @@ feature_selection:
     threshold: 0.01
   params_grid:
     feature_selector__threshold: [0.001]
-#    feature_selector__threshold: [ 0.001, 0.01 ]
-#    feature_selector__estimator__max_depth: [10, 20]
     feature_selector__estimator__max_depth: [10]
 
 models:
+  output_dir: "models"
   to_test:
     - 'logistic_regression'
     - 'random_forest'
   scoring:
     primary: "f1_weighted"
   logistic_regression:
-    name: "logistic_regression"
     params:
       random_state: 42
       max_iter: 4000
@@ -87,29 +85,17 @@ models:
     params_grid:
       standard_preprocessor__categorical__cat_multiclass__encoder__drop: ["first"]
       model__C: [10]
-#      model__C: [ 1, 10, 100 ]
       model__penalty: ["l1"]
-#      model__penalty: [ "l1", "l2" ]
-
-    model_output_path: "models/logistic_regression_tuned_model.pkl"
-    metadata_output_path: "models/logistic_regression_metadata.json"
-
 
   random_forest:
-    name: "random_forest"
     params:
       random_state: 42
       class_weight: 'balanced'
     params_grid:
       standard_preprocessor__categorical__cat_multiclass__encoder__drop:  [null]
       model__n_estimators: [ 100 ]
-#      model__n_estimators: [100, 200, 300]
       model__max_depth: [10]
-#      model__max_depth: [10, 20]
       model__min_samples_leaf: [2]
-#      model__min_samples_leaf: [ 2, 4 ]
-    model_output_path: "models/random_forest_tuned_model.pkl"
-    metadata_output_path: "models/random_forest_metadata.json"
 
 cross_validation:
   n_splits: 3
@@ -117,37 +103,98 @@ cross_validation:
   random_state: 42
 
 outputs:
-  # from train_and_tune file
   models_selection_output_path: "models/models_selection_metrics.csv"
   final_metadata_output_path: "models/final_model_metadata.json"
   final_model_output_path: "models/final_model.pkl"
-  # from evaluate file
   final_evaluation_output_path: "results/final_evaluation.json"
   predictions_output_path: "results/external_data_predictions.csv"
+
+feature_engineering:
+  occupation_labels:
+    student: &student "Student"
+    working_professional: &working_professional "Working Professional"
+  not_applicable_value: &not_applicable -1
+  rare_category_min_count: 10
+  rare_category_columns: ["profession", "city"]
+  other_category_label: "other"
+  category_mappings:
+    dietary_habits:
+      healthy: ["healthy"]
+      unhealthy: ["unhealthy"]
+      moderate: ["moderate"]
+    sleep_duration:
+      "<5": ["lessthan5hours", "1-2hours", "1-3hours", "1-6hours", "2-3hours", "3-4hours", "3-6hours", "4-5hours"]
+      "5-7": ["5-6hours", "4-6hours", "6-7hours"]
+      "7-8": ["7-8hours", "6-8hours", "8hours"]
+      ">8": ["morethan8hours", "9-11hours", "10-11hours", "8-9hours"]
+    degree:
+      secondary_education: ["Class12", "Class11"]
+      undergraduate: ["bed", "barch", "bcom", "bpharm", "bca", "bba", "bsc", "btech", "llb", "bhm", "ba", "be"]
+      postgraduate: ["med", "mca", "msc", "llm", "mpharm", "mtech", "mba", "me", "md", "mhm", "mcom", "mbbs", "ma", "march"]
+      doctorate: ["phd"]
+  categorical_imputations:
+    - step_name: "cat_imputer_students"
+      columns: ["profession"]
+      condition_col: "occupation_status"
+      condition_value: *student
+      strategy: "constant"
+      fill_value: *student
+  relational_imputations:
+    - step_name: "num_imputer_students_const"
+      columns: ["work_pressure", "job_satisfaction"]
+      condition_col: "occupation_status"
+      condition_value: *student
+      strategy: "constant"
+      fill_value: *not_applicable
+    - step_name: "num_imputer_workers_const"
+      columns: ["academic_pressure", "study_satisfaction", "cgpa"]
+      condition_col: "occupation_status"
+      condition_value: *working_professional
+      strategy: "constant"
+      fill_value: *not_applicable
+    - step_name: "num_imputer_students_median"
+      columns: ["academic_pressure", "study_satisfaction", "cgpa"]
+      condition_col: "occupation_status"
+      condition_value: *student
+      strategy: "median"
+    - step_name: "num_imputer_workers_median"
+      columns: ["work_pressure", "job_satisfaction"]
+      condition_col: "occupation_status"
+      condition_value: *working_professional
+      strategy: "median"
+  feature_combinations:
+    - step_name: "num_feature_combiner_satisfaction"
+      output_name: "job_study_satisfaction"
+      columns: ["job_satisfaction", "study_satisfaction"]
+      strategy: "max"
+    - step_name: "num_feature_combiner_pressure"
+      output_name: "work_academic_stress"
+      columns: ["work_pressure", "academic_pressure"]
+      strategy: "max"
 
 flagging_map:
   work_pressure:
     not_applicable:
-      occupation_status: Student
+      occupation_status: *student
     imputed:
-      occupation_status: Working Professional
+      occupation_status: *working_professional
   job_satisfaction:
     not_applicable:
-      occupation_status: Student
+      occupation_status: *student
     imputed:
-      occupation_status: Working Professional
+      occupation_status: *working_professional
   academic_pressure:
     not_applicable:
-      occupation_status: Working Professional
+      occupation_status: *working_professional
     imputed:
-      occupation_status: Student
+      occupation_status: *student
   study_satisfaction:
     not_applicable:
-      occupation_status: Working Professional
+      occupation_status: *working_professional
     imputed:
-      occupation_status: Student
+      occupation_status: *student
   cgpa:
     not_applicable:
-      occupation_status: Working Professional
+      occupation_status: *working_professional
     imputed:
-      occupation_status: Student
+      occupation_status: *student

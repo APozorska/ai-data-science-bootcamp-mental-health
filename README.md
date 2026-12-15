@@ -165,6 +165,7 @@ python -m pytest
 GitHub Actions also runs the test suite on pushes and pull requests.
 
 By default, the scripts load [`config/config.yaml`](config/config.yaml), so you can run them without creating a `.env` file.
+This is the quick profile. To run the broader search grids and five-fold cross-validation, set `CFG_PATH=config/full.yaml` in `.env`.
 
 To use a different configuration file:
 
@@ -187,7 +188,7 @@ To use a different configuration file:
 
 ## Configuration
 
-All pipeline parameters are managed via [`config/config.yaml`](config/config.yaml). This includes:
+Pipeline parameters are managed by typed configuration loaded from YAML. The default quick profile is [`config/config.yaml`](config/config.yaml); [`config/full.yaml`](config/full.yaml) provides a broader, more time-consuming search. Both include:
 - Data paths and columns
 - Feature engineering and selection settings
 - Model hyperparameters and search grids
@@ -202,6 +203,7 @@ data:
   data_splitted_train_path: 'data/train.csv'
   data_splitted_test_path: 'data/test.csv'
 models:
+  output_dir: 'models'
   to_test:
     - 'logistic_regression'
     - 'random_forest'
@@ -212,8 +214,7 @@ models:
 > **Note:**  
 > The default config path is `config/config.yaml`. Set `CFG_PATH` in the project-root `.env` file to use a different config file.
 >
-> If you want to run a new experiment or modify the pipeline settings, you **must update `config/config.yaml`** accordingly.
-> Adjust data paths, feature engineering options, model parameters, or any other relevant settings in `config/config.yaml` before running the scripts.
+> To run a new experiment or modify pipeline settings, update the selected YAML profile. Set `CFG_PATH` in `.env` to select a profile other than the quick default.
 
 ---
 

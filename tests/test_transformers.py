@@ -49,7 +49,10 @@ def test_transformers_report_feature_names():
     imputer = RelationalImputer(
         ["work_pressure"], "occupation_status", "Student", fill_value=-1
     ).fit(data)
-    inconsistency_flagger = InconsistencyFlagger().fit(data)
+    inconsistency_flagger = InconsistencyFlagger(
+        student_label="Student",
+        working_professional_label="Working Professional",
+    ).fit(data)
     combiner = FeatureCombiner(
         "work_pressure", "academic_pressure", new_col_name="combined"
     ).fit(data)
@@ -105,7 +108,10 @@ def test_missing_and_inconsistency_flags():
     flags = ConditionalFlagger({
         "work_pressure": {"not_applicable": {"occupation_status": "Student"}}
     }).fit_transform(data)
-    inconsistencies = InconsistencyFlagger().fit_transform(data)
+    inconsistencies = InconsistencyFlagger(
+        student_label="Student",
+        working_professional_label="Working Professional",
+    ).fit_transform(data)
 
     assert flags["work_pressure_not_applicable"].tolist() == [1, 0]
     assert inconsistencies["inconsistency_flag"].tolist() == [0, 3]

@@ -1,91 +1,70 @@
 from sklearn.pipeline import Pipeline
 
+from depression_classification.utils.config import FeatureEngineeringConfig
 from depression_classification.preprocessing.custom_transformers.imputation import RelationalImputer
 from depression_classification.preprocessing.custom_transformers.category_transformers import (
     FeatureCategoryMapper,
     RareCategoryCombiner
 )
 from depression_classification.preprocessing.custom_transformers.numerical_combination import FeatureCombiner
-from depression_classification.preprocessing.custom_transformers.constants import (
-    NOT_APPLICABLE_VALUE,
-    STUDENT,
-    WORKING_PROFESSIONAL,
+from depression_classification.preprocessing.custom_transformers.category_cleaning import (
     clean_category,
-    mappings,
 )
 
 
-def get_custom_cat_pipe():
+def get_custom_cat_pipe(config: FeatureEngineeringConfig):
     return Pipeline([
-        ('cat_imputer_students', RelationalImputer(
-            cols_to_impute=['profession'],
-            condition_col='occupation_status',
-            condition_value=STUDENT,
-            fill_value=STUDENT
-        )),
+        (item.step_name, RelationalImputer(
+            cols_to_impute=item.columns,
+            condition_col=item.condition_col,
+            condition_value=item.condition_value,
+            strategy=item.strategy,
+            fill_value=item.fill_value,
+        ))
+        for item in config.categorical_imputations
+    ] + [
         ('cat_rare_combiner', RareCategoryCombiner(
-            columns=['profession', 'city'],
-            min_count=10,
-            other_label='other'
+            columns=config.rare_category_columns,
+            min_count=config.rare_category_min_count,
+            other_label=config.other_category_label,
         )),
         ('cat_mapper', FeatureCategoryMapper(
-            mappings=mappings,
-            other_value='other',
+            mappings=config.category_mappings,
+            other_value=config.other_category_label,
             clean_func=clean_category
         )),
     ])
 
 
-def get_custom_num_pipe():
+def get_custom_num_pipe(config: FeatureEngineeringConfig):
     return Pipeline([
-        ('num_imputer_students_const', RelationalImputer(
-            cols_to_impute=['work_pressure', 'job_satisfaction'],
-            condition_col='occupation_status',
-            condition_value=STUDENT,
-            strategy='constant',
-            fill_value=NOT_APPLICABLE_VALUE,
-        )),
-        ('num_imputer_workers_const', RelationalImputer(
-            cols_to_impute=['academic_pressure', 'study_satisfaction', 'cgpa'],
-            condition_col='occupation_status',
-            condition_value=WORKING_PROFESSIONAL,
-            strategy='constant',
-            fill_value=NOT_APPLICABLE_VALUE,
-        )),
-        ('num_imputer_students_median', RelationalImputer(
-            cols_to_impute=['academic_pressure', 'study_satisfaction', 'cgpa'],
-            condition_col='occupation_status',
-            condition_value=STUDENT,
-            strategy='median'
-        )),
-        ('num_imputer_workers_median', RelationalImputer(
-            cols_to_impute=['work_pressure', 'job_satisfaction'],
-            condition_col='occupation_status',
-            condition_value=WORKING_PROFESSIONAL,
-            strategy='median'
-        )),
+        (item.step_name, RelationalImputer(
+            cols_to_impute=item.columns,
+            condition_col=item.condition_col,
+            condition_value=item.condition_value,
+            strategy=item.strategy,
+            fill_value=item.fill_value,
+        ))
+        for item in config.relational_imputations
     ])
 
 
-def get_feature_combiner_pipe():
+def get_feature_combiner_pipe(config: FeatureEngineeringConfig):
     return Pipeline([
-        ('num_feature_combiner_satisfaction', FeatureCombiner(
-            col1='job_satisfaction', col2='study_satisfaction',
-            strategy='max',
-            new_col_name='job_study_satisfaction'
-        )),
-        ('num_feature_combiner_pressure', FeatureCombiner(
-            col1='work_pressure', col2='academic_pressure',
-            strategy='max',
-            new_col_name='work_academic_stress'
-        )),
+        (item.step_name, FeatureCombiner(
+            col1=item.columns[0],
+            col2=item.columns[1],
+            strategy=item.strategy,
+            new_col_name=item.output_name,
+        ))
+        for item in config.feature_combinations
     ])
 
 
-def get_custom_preprocessor():
+def get_custom_preprocessor(config: FeatureEngineeringConfig):
     transformer = Pipeline([
-        ('custom_cat', get_custom_cat_pipe()),
-        ('custom_num', get_custom_num_pipe()),
-        ('feature_combiner', get_feature_combiner_pipe())
+        ('custom_cat', get_custom_cat_pipe(config)),
+        ('custom_num', get_custom_num_pipe(config)),
+        ('feature_combiner', get_feature_combiner_pipe(config))
     ])
     return "custom_preprocessor", transformer

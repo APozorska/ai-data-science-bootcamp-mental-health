@@ -9,7 +9,7 @@ from sklearn.metrics import classification_report
 from sklearn.base import clone
 
 from depression_classification.data.loader import load_csv
-from depression_classification.utils.config import load_config, get_feature_groups, get_target_col
+from depression_classification.utils.config import AppConfig, load_config
 from depression_classification.utils.logger import get_logger
 from depression_classification.utils.json_utils import make_json_serializable
 
@@ -22,10 +22,10 @@ from depression_classification.models.evaluation import evaluate_model, find_bes
 logger = get_logger("TRAIN AND TUNE", log_level="DEBUG")
 
 
-def load_training_data(config: dict) -> pd.DataFrame:
-    data_path = config["data"]["raw_data_path"]
+def load_training_data(config: AppConfig) -> pd.DataFrame:
+    data_path = config.data.raw_data_path
     try:
-        df = load_csv(data_path, config["data"]["columns"])
+        df = load_csv(data_path, config.data.columns)
     except FileNotFoundError:
         logger.error(f"Data file not found: {data_path}")
         raise
@@ -47,24 +47,24 @@ def load_training_data(config: dict) -> pd.DataFrame:
 
 
 def split_data(
-    df: pd.DataFrame, target_col: str, config: dict
+    df: pd.DataFrame, target_col: str, config: AppConfig
 ) -> dict[str, pd.DataFrame | pd.Series]:
     X = df.drop(columns=[target_col])
     y = df[target_col]
-    split_config = config["data_split"]
+    split_config = config.data_split
 
     X_full_train, X_test, y_full_train, y_test = train_test_split(
         X,
         y,
-        test_size=split_config["test_size"],
-        random_state=split_config["random_state"],
+        test_size=split_config.test_size,
+        random_state=split_config.random_state,
         stratify=y,
     )
     X_train, X_val, y_train, y_val = train_test_split(
         X_full_train,
         y_full_train,
-        test_size=split_config["val_size"],
-        random_state=split_config["random_state"],
+        test_size=split_config.val_size,
+        random_state=split_config.random_state,
         stratify=y_full_train,
     )
     splits = {
@@ -89,30 +89,29 @@ def split_data(
 
 
 def save_data_splits(
-    splits: dict[str, pd.DataFrame | pd.Series], config: dict
+    splits: dict[str, pd.DataFrame | pd.Series], config: AppConfig
 ) -> None:
     output_paths = {
-        "train": config["data"]["data_splitted_train_path"],
-        "val": config["data"]["data_splitted_val_path"],
-        "test": config["data"]["data_splitted_test_path"],
+        "train": config.data.data_splitted_train_path,
+        "val": config.data.data_splitted_val_path,
+        "test": config.data.data_splitted_test_path,
     }
     for split_name, output_path in output_paths.items():
         features = splits[f"X_{split_name}"]
         target = splits[f"y_{split_name}"]
         pd.concat([features, target], axis=1).to_csv(output_path, index=False)
-    logger.info(f"Data splits saved to: {', '.join(output_paths.values())}")
+    logger.info(f"Data splits saved to: {', '.join(map(str, output_paths.values()))}")
 
 
 def tune_and_evaluate_model(
     model_name: str,
-    config: dict,
-    feature_groups: dict[str, list[str]],
+    config: AppConfig,
     splits: dict[str, pd.DataFrame | pd.Series],
     cv: StratifiedKFold,
     primary_scoring: str,
 ) -> dict:
     logger.info(f"=== HYPERPARAMETER TUNING OF {model_name} ===")
-    pipeline = build_pipeline(config, model_name, feature_groups)
+    pipeline = build_pipeline(config, model_name)
     param_grid = build_param_grid(config, model_name=model_name)
 
     start = time.time()
@@ -139,7 +138,7 @@ def tune_and_evaluate_model(
         f"Best score: {best_score}"
     )
 
-    model_output_path = config["models"][model_name]["model_output_path"]
+    model_output_path = config.models.estimators[model_name].model_output_path
     joblib.dump(best_estimator, model_output_path)
     logger.info(f"Model {model_name} saved to: {model_output_path}")
 
@@ -163,14 +162,14 @@ def tune_and_evaluate_model(
 
     metadata = {
         "model_name": model_name,
-        "model_path": model_output_path,
+        "model_path": str(model_output_path),
         "best_score": best_score,
         "best_params": make_json_serializable(best_params),
         "metrics_default": metrics_default,
         "metrics_tuned": metrics_tuned,
         "best_threshold": float(best_threshold),
     }
-    metadata_path = config["models"][model_name]["metadata_output_path"]
+    metadata_path = config.models.estimators[model_name].metadata_output_path
     with open(metadata_path, "w") as file:
         json.dump(metadata, file, indent=4)
     logger.info(f"Metadata {model_name} saved to: {metadata_path}")
@@ -192,7 +191,7 @@ def tune_and_evaluate_model(
 
 def select_and_save_final_model(
     models_selection_df: pd.DataFrame,
-    config: dict,
+    config: AppConfig,
     splits: dict[str, pd.DataFrame | pd.Series],
     primary_scoring: str,
 ) -> dict:
@@ -201,21 +200,21 @@ def select_and_save_final_model(
     best_row = models_selection_df.loc[best_model_name]
     logger.info(f"Selected best model: {best_model_name}\nSummary:\n{best_row}")
 
-    best_model_path = config["models"][best_model_name]["model_output_path"]
+    best_model_path = config.models.estimators[best_model_name].model_output_path
     final_model = clone(joblib.load(best_model_path))
     final_model.fit(splits["X_full_train"], splits["y_full_train"])
 
-    final_model_path = config["outputs"]["final_model_output_path"]
+    final_model_path = config.outputs.final_model_output_path
     joblib.dump(final_model, final_model_path)
     final_metadata = {
         "model_name": best_model_name,
-        "model_path": final_model_path,
+        "model_path": str(final_model_path),
         "score": best_row[final_selection_metric],
         "selection_metric": final_selection_metric,
         "params": make_json_serializable(best_row["best_params"]),
         "best_threshold": best_row["best_threshold"],
     }
-    metadata_path = config["outputs"]["final_metadata_output_path"]
+    metadata_path = config.outputs.final_metadata_output_path
     with open(metadata_path, "w") as file:
         json.dump(final_metadata, file, indent=4)
     logger.info(f"Final model and metadata saved to: {final_model_path}, {metadata_path}")
@@ -242,8 +241,7 @@ def main():
     df = load_training_data(config)
 
     logger.info("=== LOAD FEATURE GROUPS AND TARGET FROM CONFIGURATION ===")
-    feature_groups = get_feature_groups(config, logger)
-    target_col = get_target_col(config)
+    target_col = config.data.target_col
     logger.info(f"Target loaded: {target_col}")
 
     # Split to X, y
@@ -252,19 +250,18 @@ def main():
     save_data_splits(splits, config)
 
     # Create pipeline
-    models_to_test = config["models"]["to_test"]
+    models_to_test = config.models.to_test
     cv = StratifiedKFold(
-        n_splits=config["cross_validation"]["n_splits"],
-        shuffle=config["cross_validation"]["shuffle"],
-        random_state=config["cross_validation"]["random_state"])
-    primary_scoring = config["models"]["scoring"]["primary"]
+        n_splits=config.cross_validation.n_splits,
+        shuffle=config.cross_validation.shuffle,
+        random_state=config.cross_validation.random_state)
+    primary_scoring = config.models.primary_scoring
     models_selection_results = {}
 
     for model_name in models_to_test:
         models_selection_results[model_name] = tune_and_evaluate_model(
             model_name,
             config,
-            feature_groups,
             splits,
             cv,
             primary_scoring,
@@ -272,7 +269,7 @@ def main():
 
     # Save evaluation metrics
     models_selection_df = pd.DataFrame(models_selection_results).T
-    models_selection_path = config["outputs"]["models_selection_output_path"]
+    models_selection_path = config.outputs.models_selection_output_path
     models_selection_df.to_csv(models_selection_path)
     logger.info(f"Model selection metrics for all models saved to: {models_selection_path}")
 

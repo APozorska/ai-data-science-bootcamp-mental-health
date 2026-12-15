@@ -1,4 +1,6 @@
 import json
+from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -7,6 +9,7 @@ from sklearn.metrics import f1_score
 
 from depression_classification.workflows import evaluation as evaluation_workflow
 from depression_classification.models.evaluation import evaluate_model, find_best_threshold
+from depression_classification.utils.config import load_config
 
 
 def test_metrics_with_and_without_probabilities():
@@ -53,13 +56,21 @@ def test_evaluate_script_without_predict_proba(tmp_path, monkeypatch):
         "selection_metric": "val_f1_weighted_tuned",
         "params": {},
     }), encoding="utf-8")
-    config = {
-        "data": {"target_col": "depression", "data_splitted_test_path": str(test_path)},
-        "outputs": {
-            "final_metadata_output_path": str(metadata_path),
-            "final_evaluation_output_path": str(output_path),
-        },
-    }
+    config_path = Path(__file__).resolve().parents[1] / "config" / "config.yaml"
+    config = load_config(config_path)
+    config = replace(
+        config,
+        data=replace(
+            config.data,
+            target_col="depression",
+            data_splitted_test_path=test_path,
+        ),
+        outputs=replace(
+            config.outputs,
+            final_metadata_output_path=metadata_path,
+            final_evaluation_output_path=output_path,
+        ),
+    )
     monkeypatch.setattr(evaluation_workflow, "load_config", lambda: config)
     monkeypatch.setattr(
         evaluation_workflow.joblib, "load", lambda _: ModelWithoutProbabilities()
