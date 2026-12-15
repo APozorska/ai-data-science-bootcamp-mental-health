@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from sklearn.metrics import f1_score
 
-import evaluate
+from depression_classification.workflows import evaluation as evaluation_workflow
 from depression_classification.models.evaluation import evaluate_model, find_best_threshold
 
 
@@ -60,10 +60,12 @@ def test_evaluate_script_without_predict_proba(tmp_path, monkeypatch):
             "final_evaluation_output_path": str(output_path),
         },
     }
-    monkeypatch.setattr(evaluate, "load_config", lambda: config)
-    monkeypatch.setattr(evaluate.joblib, "load", lambda _: ModelWithoutProbabilities())
+    monkeypatch.setattr(evaluation_workflow, "load_config", lambda: config)
+    monkeypatch.setattr(
+        evaluation_workflow.joblib, "load", lambda _: ModelWithoutProbabilities()
+    )
 
-    evaluate.main()
+    evaluation_workflow.main()
 
     result = json.loads(output_path.read_text(encoding="utf-8"))
     assert result["metrics_default"]["accuracy"] == 1.0
